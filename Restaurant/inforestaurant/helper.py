@@ -3,7 +3,9 @@ from kafka import KafkaProducer
 
 
 producer = KafkaProducer(
-    bootstrap_servers="localhost:9092",
+   #use this, if django runing on localhost,mean if you run django service by command python manage.py runserver
+   #  bootstrap_servers="localhost:9092",
+    bootstrap_servers="kafka:9092",
     value_serializer=lambda value: json.dumps(value).encode("utf-8")
 )
 

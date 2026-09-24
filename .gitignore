@@ -6,7 +6,11 @@
 __pycache__/
 *.py[cod]
 
-# Virtual environment
+# Virtual environments
+restaurantvenv/
+deliveryvenv/
+observabilityvenv/
+observabilityplatformvenv/
 venv/
 env/
 .venv/

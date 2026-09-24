@@ -2,6 +2,8 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 
+from infolog.models import InfoLog
+
 from .serializers import InfoLogSerializer
 from .response import ResponseData
 
@@ -37,3 +39,61 @@ class InfoLogAPIView(APIView):
             res.error = str(e)
 
             return Response(res.convertToJSON(),status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+from .gemini_service import explain_error_logs
+
+
+class ExplainErrorAPIView(APIView):
+
+    def get(self, request, trace_id):
+        logs = InfoLog.objects.filter(
+            trace_id=trace_id
+        ).order_by("created_at")
+
+        if not logs.exists():
+            return Response(
+                {
+                    "message": "No logs found for this Trace ID."
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        error_logs = []
+
+        for log in logs:
+            error_logs.append(
+                {
+                    "trace_id": str(log.trace_id),
+                    "user_id": log.user_id,
+                    "service": log.service,
+                    "endpoint": log.endpoint,
+                    "method": log.method,
+                    "status": log.status,
+                    "status_code": log.status_code,
+                    "message": log.message,
+                    "error_type": log.error_type,
+                    "error_message": log.error_message,
+                    "created_at": log.created_at.isoformat(),
+                }
+            )
+
+        try:
+            ai_analysis = explain_error_logs(error_logs)
+
+            return Response(
+                {
+                    "trace_id": str(trace_id),
+                    "logs_count": len(error_logs),
+                    "analysis": ai_analysis,
+                },
+                status=status.HTTP_200_OK
+            )
+
+        except Exception as error:
+            return Response(
+                {
+                    "message": "Unable to analyze the error logs.",
+                    "error": str(error),
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )

@@ -14,7 +14,8 @@ from infolog.models import InfoLog
 
 consumer = KafkaConsumer(
     "logs",
-    bootstrap_servers="localhost:9092",
+    # bootstrap_servers="localhost:9092",
+    bootstrap_servers="kafka:9092",
     auto_offset_reset="earliest",
     enable_auto_commit=False,
     group_id="observability-consumer",
