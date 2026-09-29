@@ -1,0 +1,202 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+
+jobs:
+
+  # ============================================================
+  # 1. CI - Install dependencies and run checks/tests
+  # ============================================================
+
+  ci:
+    name: CI - Test Application
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+
+      # --------------------------------------------------------
+      # Install dependencies
+      # --------------------------------------------------------
+
+      - name: Install Restaurant dependencies
+        working-directory: ./Restaurant
+        run: pip install -r requirements.txt
+
+      - name: Install Delivery dependencies
+        working-directory: ./Delivery
+        run: pip install -r requirements.txt
+
+      - name: Install Observability dependencies
+        working-directory: ./ObservabilityPlatform
+        run: pip install -r requirements.txt
+
+      # --------------------------------------------------------
+      # Django checks
+      # --------------------------------------------------------
+
+      - name: Run Restaurant Django checks
+        working-directory: ./Restaurant
+        run: python manage.py check
+
+      - name: Run Delivery Django checks
+        working-directory: ./Delivery
+        run: python manage.py check
+
+      - name: Run Observability Django checks
+        working-directory: ./ObservabilityPlatform
+        run: python manage.py check
+
+      # --------------------------------------------------------
+      # Tests
+      # --------------------------------------------------------
+
+      - name: Run Restaurant tests
+        working-directory: ./Restaurant
+        run: python manage.py test
+
+      - name: Run Delivery tests
+        working-directory: ./Delivery
+        run: python manage.py test
+
+      - name: Run Observability tests
+        working-directory: ./ObservabilityPlatform
+        run: python manage.py test
+
+
+  # ============================================================
+  # 2. BUILD + PUSH - Build Docker images and push to GHCR
+  #
+  # This job runs ONLY after CI succeeds.
+  # It also runs ONLY for a push to main.
+  # ============================================================
+
+  build-and-push:
+    name: Build and Push Docker Images
+    runs-on: ubuntu-latest
+    needs: ci
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # --------------------------------------------------------
+      # Login to GitHub Container Registry
+      # --------------------------------------------------------
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # --------------------------------------------------------
+      # Restaurant
+      # --------------------------------------------------------
+
+      - name: Build Restaurant image
+        run: |
+          docker build \
+            -t ghcr.io/${{ github.repository_owner }}/restaurant:${{ github.sha }} \
+            ./Restaurant
+
+      - name: Push Restaurant image
+        run: |
+          docker push \
+            ghcr.io/${{ github.repository_owner }}/restaurant:${{ github.sha }}
+
+      # --------------------------------------------------------
+      # Delivery
+      # --------------------------------------------------------
+
+      - name: Build Delivery image
+        run: |
+          docker build \
+            -t ghcr.io/${{ github.repository_owner }}/delivery:${{ github.sha }} \
+            ./Delivery
+
+      - name: Push Delivery image
+        run: |
+          docker push \
+            ghcr.io/${{ github.repository_owner }}/delivery:${{ github.sha }}
+
+      # --------------------------------------------------------
+      # Observability
+      # --------------------------------------------------------
+
+      - name: Build Observability image
+        run: |
+          docker build \
+            -t ghcr.io/${{ github.repository_owner }}/observability:${{ github.sha }} \
+            ./ObservabilityPlatform
+
+      - name: Push Observability image
+        run: |
+          docker push \
+            ghcr.io/${{ github.repository_owner }}/observability:${{ github.sha }}
+
+
+  # ============================================================
+  # 3. APPROVAL - Manual production approval
+  #
+  # GitHub will pause here until the production environment
+  # approval is granted.
+  # ============================================================
+
+  approval:
+    name: Production Approval
+    runs-on: ubuntu-latest
+    needs: build-and-push
+
+    environment:
+      name: production
+
+    steps:
+
+      - name: Deployment approved
+        run: echo "Production deployment approved."
+
+
+  # ============================================================
+  # 4. DEPLOY - Deploy application
+  #
+  # This job runs ONLY after manual production approval.
+  # ============================================================
+
+  deploy:
+    name: Deploy to AWS EC2
+    runs-on: ubuntu-latest
+    needs: approval
+
+    steps:
+
+      - name: Deploy application
+        run: |
+          echo "Production approval received."
+          echo "AWS EC2 deployment will run here."
