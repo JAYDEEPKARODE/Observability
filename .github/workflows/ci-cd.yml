@@ -105,6 +105,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Set lowercase image owner
+        run: echo "IMAGE_OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> $GITHUB_ENV
+
       # --------------------------------------------------------
       # Login to GitHub Container Registry
       # --------------------------------------------------------
@@ -123,13 +126,13 @@ jobs:
       - name: Build Restaurant image
         run: |
           docker build \
-            -t ghcr.io/${{ github.repository_owner }}/restaurant:${{ github.sha }} \
+            -t ghcr.io/${{ env.IMAGE_OWNER }}/restaurant:${{ github.sha }} \
             ./Restaurant
 
       - name: Push Restaurant image
         run: |
           docker push \
-            ghcr.io/${{ github.repository_owner }}/restaurant:${{ github.sha }}
+            ghcr.io/${{ env.IMAGE_OWNER }}/restaurant:${{ github.sha }}
 
       # --------------------------------------------------------
       # Delivery
@@ -138,13 +141,13 @@ jobs:
       - name: Build Delivery image
         run: |
           docker build \
-            -t ghcr.io/${{ github.repository_owner }}/delivery:${{ github.sha }} \
+            -t ghcr.io/${{ env.IMAGE_OWNER }}/delivery:${{ github.sha }} \
             ./Delivery
 
       - name: Push Delivery image
         run: |
           docker push \
-            ghcr.io/${{ github.repository_owner }}/delivery:${{ github.sha }}
+            ghcr.io/${{ env.IMAGE_OWNER }}/delivery:${{ github.sha }}
 
       # --------------------------------------------------------
       # Observability
@@ -153,13 +156,13 @@ jobs:
       - name: Build Observability image
         run: |
           docker build \
-            -t ghcr.io/${{ github.repository_owner }}/observability:${{ github.sha }} \
+            -t ghcr.io/${{ env.IMAGE_OWNER }}/observability:${{ github.sha }} \
             ./ObservabilityPlatform
 
       - name: Push Observability image
         run: |
           docker push \
-            ghcr.io/${{ github.repository_owner }}/observability:${{ github.sha }}
+            ghcr.io/${{ env.IMAGE_OWNER }}/observability:${{ github.sha }}
 
 
   # ============================================================
