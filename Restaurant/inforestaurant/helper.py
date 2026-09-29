@@ -2,16 +2,16 @@ import json
 from kafka import KafkaProducer
 
 
-producer = KafkaProducer(
-   #use this, if django runing on localhost,mean if you run django service by command python manage.py runserver
-   #  bootstrap_servers="localhost:9092",
-    bootstrap_servers="kafka:9092",
-    value_serializer=lambda value: json.dumps(value).encode("utf-8")
-)
-
-
 def save_log(trace_id, user_id, service, endpoint, method, log_status, status_code, message, error_type=None, error_message=None):
     try:
+
+        producer = KafkaProducer(
+            # Use localhost:9092 when Django is running directly on your machine.
+            # Use kafka:9092 when Django is running inside Docker Compose.
+            bootstrap_servers="kafka:9092",
+            value_serializer=lambda value: json.dumps(value).encode("utf-8")
+        )
+
         log_data = {
             "trace_id": trace_id,
             "user_id": user_id,
@@ -27,6 +27,7 @@ def save_log(trace_id, user_id, service, endpoint, method, log_status, status_co
 
         producer.send("logs", value=log_data)
         producer.flush()
+        producer.close()
 
         print("Log sent to Kafka:", log_data)
 
