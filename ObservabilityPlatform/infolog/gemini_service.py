@@ -5,12 +5,17 @@ from google import genai
 from google.genai import types
 
 
-client = genai.Client(
-    api_key=os.getenv("GEMINI_API_KEY")
-)
-
-
 def explain_error_logs(error_logs):
+
+    api_key = os.getenv("GEMINI_API_KEY")
+
+    if not api_key:
+        raise ValueError("GEMINI_API_KEY is not configured.")
+
+    client = genai.Client(
+        api_key=api_key
+    )
+
     logs_text = json.dumps(
         error_logs,
         indent=2,
